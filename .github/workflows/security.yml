@@ -3,7 +3,7 @@ name: Security checks
 on:
   pull_request:
   push:
-    branches: [main, staging]
+    branches: [master, main, staging]
   schedule:
     - cron: '0 14 * * 1'
 
@@ -30,5 +30,6 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npm test
       - run: npm run build
+      - run: npx tsc --noEmit --incremental false
       - run: npx playwright install --with-deps chromium
       - run: npm run test:security:browser
