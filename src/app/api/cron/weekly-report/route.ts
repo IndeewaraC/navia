@@ -1,25 +1,33 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { timingSafeEqual } from 'node:crypto';
 
 export async function GET(request: Request) {
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.GMAIL_USER,
-      pass: process.env.GMAIL_APP_PASSWORD,
-    },
-  });
-  const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || 'dummy_key'
-  );
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || Buffer.byteLength(secret) < 32) {
+    return NextResponse.json({ error: 'Scheduled reports are unavailable.' }, { status: 503 });
+  }
+  const supplied = Buffer.from(request.headers.get('authorization') || '');
+  const expected = Buffer.from(`Bearer ${secret}`);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+      return NextResponse.json({ error: 'Scheduled reports are unavailable.' }, { status: 503 });
+    }
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD,
+      },
+    });
+    const supabaseAdmin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
     const today = new Date().getDay();
     
     const { data: profiles, error: profileError } = await supabaseAdmin
@@ -59,7 +67,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ message: `Successfully dispatched ${profiles.length} reports.` });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Cron Error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

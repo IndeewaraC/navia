@@ -2,14 +2,18 @@ import { createClient } from '@/src/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getBudgetCycleStatus } from '@/src/lib/budgetCycle';
+import { readJson, requestFailure } from '@/src/lib/requestSecurity';
+import { limitWrites } from '@/src/lib/rateLimit';
+import { isCalendarDate } from '@/src/lib/payCycleDates';
 
 const TransactionSchema = z.object({
   source_account_id: z.string().uuid({ message: "Invalid account ID" }),
+  destination_account_id: z.string().uuid().optional().nullable(),
   project_id: z.string().uuid().optional().nullable(),
   txn_type: z.enum(['EXPENSE', 'TRANSFER', 'INCOME']),
-  amount: z.number().positive({ message: "Amount must be greater than zero" }),
-  transaction_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Format must be YYYY-MM-DD" }),
-  category: z.string().min(1, { message: "Category is required" }),
+  amount: z.number().positive({ message: "Amount must be greater than zero" }).max(99_999_999.99),
+  transaction_date: z.string().refine(isCalendarDate, { message: "Enter a valid YYYY-MM-DD date" }),
+  category: z.string().trim().min(1, { message: "Category is required" }).max(200),
   is_budget_cap_exempt: z.boolean().default(false),
 });
 
@@ -22,19 +26,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await readJson(request);
     const parsedData = TransactionSchema.parse(body);
+    await limitWrites(user.id);
+
+    const { data: account, error: accountError } = await supabase
+      .from('payment_accounts')
+      .select('routine_monthly_limit')
+      .eq('account_id', parsedData.source_account_id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (accountError) return NextResponse.json({ error: 'Unable to load payment account.' }, { status: 500 });
+    if (!account) return NextResponse.json({ error: 'Payment account not found.' }, { status: 404 });
+    if (parsedData.destination_account_id) {
+      if (parsedData.destination_account_id === parsedData.source_account_id) {
+        return NextResponse.json({ error: 'Choose different source and destination accounts.' }, { status: 400 });
+      }
+      const { data: destination, error: destinationError } = await supabase.from('payment_accounts')
+        .select('account_id').eq('account_id', parsedData.destination_account_id).eq('user_id', user.id).maybeSingle();
+      if (destinationError) return NextResponse.json({ error: 'Unable to load destination account.' }, { status: 500 });
+      if (!destination) return NextResponse.json({ error: 'Destination account not found.' }, { status: 404 });
+    }
+    if (parsedData.project_id) {
+      const { data: project, error: projectError } = await supabase.from('exempt_projects')
+        .select('project_id').eq('project_id', parsedData.project_id).eq('user_id', user.id).maybeSingle();
+      if (projectError) return NextResponse.json({ error: 'Unable to load project.' }, { status: 500 });
+      if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
 
     let thresholdAlert = null;
     
     if (parsedData.txn_type === 'EXPENSE' && !parsedData.is_budget_cap_exempt) {
-      const { data: account } = await supabase
-        .from('payment_accounts')
-        .select('routine_monthly_limit')
-        .eq('account_id', parsedData.source_account_id)
-        .eq('user_id', user.id)
-        .single();
-
       if (account && account.routine_monthly_limit > 0) {
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
@@ -72,6 +94,7 @@ export async function POST(request: Request) {
       .from('transactions')
       .insert({
         source_account_id: parsedData.source_account_id,
+        destination_account_id: parsedData.destination_account_id || null,
         txn_type: parsedData.txn_type,
         amount: parsedData.amount,
         transaction_date: parsedData.transaction_date,
@@ -98,6 +121,8 @@ export async function POST(request: Request) {
     );
 
   } catch (error) {
+    const failure = requestFailure(error);
+    if (failure) return failure;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.issues.map(e => e.message).join(', ') }, { status: 400 });
     }

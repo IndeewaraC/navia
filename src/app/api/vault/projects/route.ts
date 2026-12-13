@@ -1,11 +1,13 @@
 import { createClient } from '@/src/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { readJson, requestFailure } from '@/src/lib/requestSecurity';
+import { limitWrites } from '@/src/lib/rateLimit';
 
 const ProjectSchema = z.object({
-  name: z.string().min(1),
-  target_amount: z.number().positive(),
-  icon: z.string().optional(),
+  name: z.string().trim().min(1).max(120),
+  target_amount: z.number().positive().max(9_999_999_999.99),
+  icon: z.string().max(32).optional(),
 });
 
 const EditProjectSchema = ProjectSchema.extend({
@@ -21,8 +23,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await readJson(request);
     const parsedData = ProjectSchema.parse(body);
+    await limitWrites(user.id);
 
     const { data, error } = await supabase
       .from('exempt_projects')
@@ -40,6 +43,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ message: 'Project created', data }, { status: 201 });
   } catch (error) {
+    const failure = requestFailure(error);
+    if (failure) return failure;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.issues.map(e => e.message).join(', ') }, { status: 400 });
     }
@@ -56,8 +61,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await readJson(request);
     const parsedData = EditProjectSchema.parse(body);
+    await limitWrites(user.id);
 
     const { data, error } = await supabase
       .from('exempt_projects')
@@ -75,6 +81,8 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ message: 'Project updated', data }, { status: 200 });
   } catch (error) {
+    const failure = requestFailure(error);
+    if (failure) return failure;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.issues.map(e => e.message).join(', ') }, { status: 400 });
     }

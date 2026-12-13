@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Suspense } from 'react';
+import TurnstileChallenge, { captchaRequired } from '@/src/components/auth/TurnstileChallenge';
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -14,6 +15,9 @@ function VerifyOtpForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [timeLeft, setTimeLeft] = useState(60);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [challengeId, setChallengeId] = useState(0);
+  const [resending, setResending] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -82,16 +86,30 @@ function VerifyOtpForm() {
   };
 
   const handleResend = async () => {
-    if (timeLeft > 0) return;
-    setTimeLeft(60);
+    if (timeLeft > 0 || resending || (captchaRequired && !captchaToken)) return;
+    setResending(true);
+    setError('');
     try {
-      await fetch('/api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(captchaToken ? { captchaToken } : {}) }),
       });
+      if (!response.ok) {
+        const body = await response.json();
+        if (response.status === 429) {
+          const retry = Number(response.headers.get('retry-after'));
+          setTimeLeft(Number.isFinite(retry) && retry > 0 ? Math.ceil(retry) : 60);
+        }
+        throw new Error(body.error || 'Unable to resend your code.');
+      }
+      setTimeLeft(60);
     } catch (err) {
-      console.error('Failed to resend code', err);
+      setError(err instanceof Error ? err.message : 'Unable to resend your code.');
+    } finally {
+      setResending(false);
+      setCaptchaToken('');
+      setChallengeId(id => id + 1);
     }
   };
 
@@ -146,13 +164,14 @@ function VerifyOtpForm() {
         </form>
 
         <div className="mt-8 text-center">
+          {timeLeft === 0 && <div className="mb-4"><TurnstileChallenge key={challengeId} onToken={setCaptchaToken} /></div>}
           <button
             type="button"
             onClick={handleResend}
-            disabled={timeLeft > 0 || loading}
+            disabled={timeLeft > 0 || loading || resending || (captchaRequired && !captchaToken)}
             className={`${timeLeft > 0 ? 'text-slate-500 cursor-not-allowed' : 'text-emerald-400 hover:text-emerald-300'} transition-colors font-medium`}
           >
-            {timeLeft > 0 ? `Resend code in 0:${timeLeft.toString().padStart(2, '0')}` : 'Resend secure code'}
+            {timeLeft > 0 ? `Resend code in ${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}` : resending ? 'Sending code...' : 'Resend secure code'}
           </button>
         </div>
         

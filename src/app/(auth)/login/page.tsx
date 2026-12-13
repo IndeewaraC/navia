@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import TurnstileChallenge, { captchaRequired } from '@/src/components/auth/TurnstileChallenge';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -10,6 +11,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [challengeId, setChallengeId] = useState(0);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +23,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(captchaToken ? { captchaToken } : {}) }),
       });
 
       const data = await res.json();
@@ -42,6 +45,8 @@ export default function LoginPage() {
       }
     } finally {
       setLoading(false);
+      setCaptchaToken('');
+      setChallengeId(id => id + 1);
     }
   };
 
@@ -91,9 +96,11 @@ export default function LoginPage() {
               </div>
             )}
 
+            <TurnstileChallenge key={challengeId} onToken={setCaptchaToken} />
+
             <button
               type="submit"
-              disabled={loading || success}
+              disabled={loading || success || (captchaRequired && !captchaToken)}
               className="w-full flex items-center justify-center rounded-lg bg-emerald-500 text-slate-950 font-bold py-3 px-4 hover:bg-emerald-400 transition-colors disabled:opacity-70"
             >
               {loading ? 'Sending Code...' : 'Request Secure Code'}

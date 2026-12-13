@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 let database, session, revalidated;
 const originalLoad = Module._load;
 Module._load = function (id, parent, isMain) {
+  if (id === '@/src/lib/rateLimit') return { limitWrites: async () => {} };
   if (id === '@/src/lib/supabase/server') return { createClient: () => session };
   if (id === '@/src/lib/supabase/admin') return { createAdminClient: () => database };
   if (id === 'next/cache') return { revalidatePath: value => revalidated.push(value) };

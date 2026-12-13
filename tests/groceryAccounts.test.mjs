@@ -16,6 +16,9 @@ let revalidatedPaths = [];
 
 try {
   Module._load = function (specifier, ...args) {
+    if (specifier === '@/src/lib/rateLimit') return { limitWrites: async () => {} };
+    if (specifier === '@/src/lib/requestSecurity') return loadTypeScript('../src/lib/requestSecurity.ts');
+    if (specifier === '@/src/lib/payCycleDates') return loadTypeScript('../src/lib/payCycleDates.ts');
     if (specifier === '@/src/lib/supabase/server') {
       return { createClient: async () => supabase };
     }

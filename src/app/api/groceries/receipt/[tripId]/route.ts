@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { createClient } from '@/src/lib/supabase/server';
 import { createAdminClient } from '@/src/lib/supabase/admin';
 import { createReceiptUndoToken, readReceiptUndoToken, ReceiptUndoError } from '@/src/lib/receiptUndo';
+import { readJson, requestFailure } from '@/src/lib/requestSecurity';
+import { limitWrites } from '@/src/lib/rateLimit';
 
 type Context = { params: Promise<{ tripId: string }> };
 const totalSchema = z.number().positive().refine(value => Number(value.toFixed(2)) === value, 'Use at most two decimal places.');
@@ -18,10 +20,13 @@ async function receiptContext(context: Context) {
   if (error || !user) throw new ReceiptUndoError('Sign in to manage your receipts.', 401);
   const { tripId } = await context.params;
   if (!z.string().uuid().safeParse(tripId).success) throw new ReceiptUndoError('Invalid receipt ID.', 400);
+  await limitWrites(user.id);
   return { userId: user.id, tripId, store: createAdminClient() };
 }
 
 function failed(error: unknown) {
+  const failure = requestFailure(error);
+  if (failure) return failure;
   if (error instanceof ReceiptUndoError) return NextResponse.json({ error: error.message }, { status: error.status });
   if (error instanceof z.ZodError || error instanceof SyntaxError) {
     return NextResponse.json({ error: 'Enter a positive final total with at most two decimal places, or a valid receipt action.' }, { status: 400 });
@@ -39,7 +44,7 @@ async function ownedReceipt({ store, userId, tripId }: Awaited<ReturnType<typeof
 export async function PATCH(request: Request, context: Context) {
   try {
     const auth = await receiptContext(context);
-    const body = editSchema.parse(await request.json());
+    const body = editSchema.parse(await readJson(request));
     const receipt = await ownedReceipt(auth);
     if (!receipt) throw new ReceiptUndoError('Receipt not found.', 404);
 
@@ -57,7 +62,7 @@ export async function PATCH(request: Request, context: Context) {
 export async function DELETE(request: Request, context: Context) {
   try {
     const auth = await receiptContext(context);
-    const body = deleteSchema.parse(await request.json());
+    const body = deleteSchema.parse(await readJson(request));
     const receipt = await ownedReceipt(auth);
     if (!receipt) throw new ReceiptUndoError('Receipt not found.', 404);
     if (receipt.final_settled_total !== body.expected_total) throw new ReceiptUndoError('This receipt changed. Refresh the page and try again.', 409);
@@ -75,7 +80,7 @@ export async function DELETE(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   try {
     const auth = await receiptContext(context);
-    const body = restoreSchema.parse(await request.json());
+    const body = restoreSchema.parse(await readJson(request, 2_000_256));
     const snapshot = readReceiptUndoToken(body.undo_token, auth.userId, auth.tripId);
     const existing = await ownedReceipt(auth);
     if (existing) return NextResponse.json({ trip: existing });

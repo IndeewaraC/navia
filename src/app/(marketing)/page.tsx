@@ -87,7 +87,7 @@ export default function MarketingPage() {
           
           <h2 className="text-3xl md:text-5xl font-black mb-6 text-slate-100 leading-tight">We don't sell your data.<br />We encrypt it.</h2>
           <p className="text-slate-400 text-lg mb-8 leading-relaxed max-w-2xl mx-auto">
-            Navia operates on a strict zero-trust architecture. Edge session validation, Postgres Row-Level Security, and Upstash rate-limiting protect your financial perimeter.
+            Navia uses session validation, database ownership checks, and request limits to protect your financial data.
           </p>
           
           <Link href="/login" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-slate-100 text-slate-950 font-black text-lg hover:bg-white transition-all shadow-xl hover:scale-105">
