@@ -34,7 +34,16 @@ before(async () => {
     CREATE TABLE public.grocery_trips (
       trip_id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL,
       transaction_id uuid REFERENCES public.transactions(transaction_id) ON DELETE CASCADE,
-      store_name text NOT NULL, receipt_items jsonb
+      store_name text NOT NULL, receipt_items jsonb,
+      trip_date date NOT NULL DEFAULT CURRENT_DATE,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      raw_subtotal numeric(10, 2) DEFAULT 0,
+      tax_and_fees numeric(10, 2) DEFAULT 0,
+      discount_amount numeric(10, 2) DEFAULT 0,
+      final_settled_total numeric(10, 2),
+      CONSTRAINT valid_receipt_math CHECK (
+        final_settled_total = raw_subtotal + tax_and_fees - discount_amount
+      )
     );
   `);
   for (const table of ['payment_accounts', 'expense_projects', 'exempt_projects', 'transactions', 'grocery_trips']) {
@@ -50,6 +59,9 @@ before(async () => {
   }
   await db.exec(await readFile(new URL('../supabase/migrations/20261020_fix_anchor_payday_timezone.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261213182042_secure_request_boundaries.sql', import.meta.url), 'utf8'));
+  // Reproduce the constraint found on the hosted database before applying its fix.
+  await assert.rejects(db.query("INSERT INTO public.grocery_trips (user_id, store_name, final_settled_total) VALUES ($1, 'Market', 42.75)", [userA]), { code: '23514' });
+  await db.exec(await readFile(new URL('../supabase/migrations/20261213200319_allow_manual_receipt_totals.sql', import.meta.url), 'utf8'));
   transactionA = (await db.query('INSERT INTO public.transactions (user_id, source_account_id) VALUES ($1, $2) RETURNING transaction_id', [userA, accountA])).rows[0].transaction_id;
   transactionB = (await db.query('INSERT INTO public.transactions (user_id, source_account_id) VALUES ($1, $2) RETURNING transaction_id', [userB, accountB])).rows[0].transaction_id;
 });
@@ -132,6 +144,42 @@ test('email cooldowns still apply when callers change IP buckets, and limiter st
       await assert.rejects(db.query('SELECT public.consume_request_limits($1::jsonb)', ['[]']), { code: '42501' });
     });
   }
+});
+
+test('hosted receipt constraints allow manual totals, edits and restoration without changing ledger spending', async () => {
+  const ledger = (await db.query('SELECT * FROM public.transactions ORDER BY transaction_id')).rows;
+  await asRole('authenticated', userA, async () => {
+    const manual = (await db.query(`INSERT INTO public.grocery_trips
+      (user_id, transaction_id, store_name, receipt_items, raw_subtotal, tax_and_fees, discount_amount, final_settled_total)
+      VALUES ($1, $2, 'Market', '[]', 10, 2, 1, 42.75) RETURNING *`, [userA, transactionA])).rows[0];
+    assert.equal(Number(manual.final_settled_total), 42.75);
+    assert.equal(Number(manual.raw_subtotal), 10);
+
+    for (const initialTotal of [null, 12]) {
+      const original = (await db.query(`INSERT INTO public.grocery_trips
+        (user_id, transaction_id, store_name, receipt_items, raw_subtotal, tax_and_fees, final_settled_total)
+        VALUES ($1, $2, 'Market', '[{"id":"milk","name":"Milk","shelfPrice":10,"isChecked":true}]', 10, 2, $3)
+        RETURNING *`, [userA, transactionA, initialTotal])).rows[0];
+      const edited = (await db.query('UPDATE public.grocery_trips SET final_settled_total = 75.50 WHERE trip_id = $1 RETURNING *', [original.trip_id])).rows[0];
+      assert.equal(Number(edited.final_settled_total), 75.5);
+      assert.deepEqual({ ...edited, final_settled_total: original.final_settled_total }, original);
+
+      const deleted = (await db.query('DELETE FROM public.grocery_trips WHERE trip_id = $1 RETURNING to_jsonb(grocery_trips) AS receipt', [original.trip_id])).rows[0].receipt;
+      const restored = (await db.query(`INSERT INTO public.grocery_trips
+        SELECT * FROM jsonb_populate_record(NULL::public.grocery_trips, $1::jsonb) RETURNING *`, [JSON.stringify(deleted)])).rows[0];
+      assert.deepEqual(restored, edited);
+    }
+  });
+  assert.deepEqual((await db.query('SELECT * FROM public.transactions ORDER BY transaction_id')).rows, ledger);
+});
+
+test('manual receipt totals still reject zero, negative and non-finite values in direct database writes', async () => {
+  await asRole('authenticated', userA, async () => {
+    for (const total of [0, -1, 'NaN']) {
+      await assert.rejects(db.query("INSERT INTO public.grocery_trips (user_id, store_name, final_settled_total) VALUES ($1, 'Market', $2)", [userA, total]), { code: '23514' });
+    }
+    await db.query("INSERT INTO public.grocery_trips (user_id, store_name, final_settled_total) VALUES ($1, 'Market', NULL)", [userA]);
+  });
 });
 
 test('database receipt limits also protect direct Supabase writes', async () => {

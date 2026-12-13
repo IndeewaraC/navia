@@ -1,6 +1,6 @@
 # Security configuration
 
-The security changes must be deployed together with `supabase/migrations/20261213182042_secure_request_boundaries.sql`. The migration has been tested against local PostgreSQL using two fixture users. It has not been applied to the hosted database.
+The security changes must be deployed together with `supabase/migrations/20261213182042_secure_request_boundaries.sql`. Validate database migrations with separate fixture users in hosted staging before applying them to production.
 
 ## Deployment
 
@@ -8,7 +8,7 @@ The security changes must be deployed together with `supabase/migrations/2026121
 2. In Supabase Authentication → Bot and Abuse Protection, enable CAPTCHA, select Cloudflare Turnstile, and save the widget's secret key. The secret belongs in Supabase, never in a `NEXT_PUBLIC_` variable. Supabase must validate CAPTCHA itself so calls made directly to its Auth API receive the same protection.
 3. Ensure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are configured. The service key is server-only and is required for shared rate limits and receipt recovery.
 4. Set a random `CRON_SECRET` of at least 32 bytes, for example using `openssl rand -hex 32`. Configure `GMAIL_USER` and `GMAIL_APP_PASSWORD` if weekly reports are enabled. A missing or shorter secret returns 503; incorrect authorization returns 401 before any privileged clients are created.
-5. Apply the security migration through the project's database deployment process, then deploy the application. Check the migration in staging first. Existing invalid ownership references or oversized receipts make validation fail without deleting or repairing data. Run the migration transactionally, as Supabase migrations do.
+5. Apply the security migration through the project's database deployment process, then deploy the application. Also apply `supabase/migrations/20261213200319_allow_manual_receipt_totals.sql` to replace the legacy receipt arithmetic constraint: manual totals and later edits must remain independent of known item prices. Check both migrations in staging first. Existing invalid ownership references, oversized receipts, or nonpositive final totals make validation fail without deleting or repairing data. Run each migration transactionally, as Supabase migrations do.
 6. Test login, signup, code resend, receipt create/edit/delete/Undo, ordinary expenses, project funds, and transfers with test accounts. Use separate accounts to verify that foreign account and project IDs are rejected. Check that direct RPC calls to `get_pay_cycle_status` fail for both anonymous and authenticated users.
 
 Enabling CAPTCHA before deploying the matching frontend can interrupt sign-in. Coordinate the changes during rollout. A production build without a site key rejects OTP dispatch; unavailable database counters return 503 instead of allowing unthrottled requests.
