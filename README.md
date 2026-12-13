@@ -36,6 +36,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Use the current Node.js 22 LTS release, matching `.nvmrc` and CI. Its bundled IANA timezone data must be 2026e or newer; check it with `node -p "process.versions.tz"`. Manitoba moved to year-round UTC−5 in November 2026, so older timezone data can reset budgets an hour late. See the [Manitoba time-change guidance](https://www.gov.mb.ca/timechange/).
+
 See [security configuration](SECURITY.md) for the required database migration, CAPTCHA settings, and production secrets.
 
 First, run the development server:

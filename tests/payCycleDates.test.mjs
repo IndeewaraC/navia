@@ -11,27 +11,43 @@ const require = createRequire(import.meta.url);
 const { getPayCycleStatus, localCalendarDate } = require('../src/lib/payCycleDates.ts');
 
 test('the screenshot reset date is November 14, never October 31 or November 1', () => {
-  for (const instant of ['2026-10-21T02:00:00Z', '2026-10-31T18:00:00Z', '2026-11-01T18:00:00Z', '2026-11-14T05:59:59.999Z']) {
+  for (const instant of ['2026-10-21T02:00:00Z', '2026-10-31T18:00:00Z', '2026-11-01T18:00:00Z', '2026-11-14T04:59:59.999Z']) {
     const cycle = getPayCycleStatus('2026-11-14', new Date(instant));
     assert.equal(cycle.cycle_start, '2026-10-14');
     assert.equal(cycle.cycle_end, '2026-11-13');
     assert.equal(cycle.next_pay_date, '2026-11-14');
     assert.equal(cycle.is_magic_month, false);
   }
-  const reset = getPayCycleStatus('2026-11-14', new Date('2026-11-14T06:00:00Z'), '2026-10-14');
+  const reset = getPayCycleStatus('2026-11-14', new Date('2026-11-14T05:00:00Z'), '2026-10-14');
   assert.equal(reset.cycle_start, '2026-11-14');
   assert.equal(reset.next_pay_date, null, 'Wait for the next date the user chooses');
 });
 
-test('the exact chosen day starts at Winnipeg midnight in winter and daylight saving time', () => {
+test('the chosen reset starts at Winnipeg midnight under historical and current timezone rules', () => {
   for (const [resetDate, midnight] of [
+    ['2025-11-14', '2025-11-14T06:00:00Z'],
+    ['2026-01-14', '2026-01-14T06:00:00Z'],
     ['2026-07-14', '2026-07-14T05:00:00Z'],
-    ['2026-11-14', '2026-11-14T06:00:00Z'],
-    ['2027-01-14', '2027-01-14T06:00:00Z'],
-    ['2027-03-14', '2027-03-14T06:00:00Z'],
+    ['2026-11-02', '2026-11-02T05:00:00Z'],
+    ['2026-11-14', '2026-11-14T05:00:00Z'],
+    ['2027-01-14', '2027-01-14T05:00:00Z'],
+    ['2027-03-14', '2027-03-14T05:00:00Z'],
   ]) {
     assert.equal(getPayCycleStatus(resetDate, new Date(Date.parse(midnight) - 1)).next_pay_date, resetDate);
     assert.equal(getPayCycleStatus(resetDate, new Date(midnight)).cycle_start, resetDate);
+  }
+});
+
+test('Winnipeg retains UTC-5 after the November 2026 timezone change', () => {
+  for (const [instant, expected] of [
+    ['2026-11-02T04:59:59.999Z', '2026-11-01'],
+    ['2026-11-02T05:00:00Z', '2026-11-02'],
+    ['2026-11-14T05:59:59.999Z', '2026-11-14'],
+    ['2027-01-01T04:59:59.999Z', '2026-12-31'],
+    ['2027-01-01T05:00:00Z', '2027-01-01'],
+  ]) {
+    assert.equal(localCalendarDate(new Date(instant)), expected,
+      `Use a Node build with IANA tzdata 2026e or newer; this runtime has ${process.versions.tz}`);
   }
 });
 

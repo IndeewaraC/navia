@@ -126,12 +126,12 @@ test('screenshot flow keeps October 14 spend until November 14 and preserves his
   const windowQueries = db.queries.filter(q => q.table === 'transactions' && q.filters.some(([key]) => key === 'transaction_date'));
   assert.ok(windowQueries.every(q => q.filters.some(([key, value]) => key === 'user_id' && value === userId)));
 
-  for (const instant of ['2026-10-31T18:00:00Z', '2026-11-01T18:00:00Z', '2026-11-14T05:59:59.999Z']) {
+  for (const instant of ['2026-10-31T18:00:00Z', '2026-11-01T18:00:00Z', '2026-11-14T04:59:59.999Z']) {
     t.mock.timers.setTime(Date.parse(instant));
     assert.match(renderToStaticMarkup(await DashboardPage()), /\$85\.00/);
   }
   assert.match(renderToStaticMarkup(await DashboardPage()), /\$85\.00/);
-  t.mock.timers.setTime(Date.parse('2026-11-14T06:00:00Z'));
+  t.mock.timers.setTime(Date.parse('2026-11-14T05:00:00Z'));
   html = renderToStaticMarkup(await DashboardPage());
   assert.match(html, /\$5\.00/);
   assert.match(html, /\$95\.00/);
