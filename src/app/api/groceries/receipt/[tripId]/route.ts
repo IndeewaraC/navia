@@ -61,8 +61,6 @@ export async function DELETE(request: Request, context: Context) {
     const receipt = await ownedReceipt(auth);
     if (!receipt) throw new ReceiptUndoError('Receipt not found.', 404);
     if (receipt.final_settled_total !== body.expected_total) throw new ReceiptUndoError('This receipt changed. Refresh the page and try again.', 409);
-    // Prepare recovery before deleting, so a configuration failure cannot leave
-    // the user with a deleted receipt and no Undo token.
     const undo = createReceiptUndoToken(receipt);
     let query = auth.store.from('grocery_trips').delete().eq('user_id', auth.userId).eq('trip_id', auth.tripId);
     query = body.expected_total === null ? query.is('final_settled_total', null) : query.eq('final_settled_total', body.expected_total);
@@ -79,7 +77,6 @@ export async function POST(request: Request, context: Context) {
     const auth = await receiptContext(context);
     const body = restoreSchema.parse(await request.json());
     const snapshot = readReceiptUndoToken(body.undo_token, auth.userId, auth.tripId);
-    // A repeated Undo after a lost response must not overwrite a restored total.
     const existing = await ownedReceipt(auth);
     if (existing) return NextResponse.json({ trip: existing });
     const { data, error } = await auth.store.from('grocery_trips').insert(snapshot).select(receiptColumns).single();

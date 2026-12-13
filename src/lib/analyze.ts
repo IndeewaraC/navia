@@ -41,7 +41,6 @@ function nextDate(value: string) {
   return date.toISOString().split('T')[0];
 }
 
-// Fetch every page: Supabase's default row limit must not truncate spending totals.
 export async function fetchSpendingTransactions(
   supabase: SupabaseClient,
   userId: string,
@@ -105,7 +104,6 @@ export function summarizeSpending(
     account.count += 1;
     paymentMethods.set(accountKey, account);
 
-    // Quick Expense stores the merchant/description in the category column.
     const name = normalizeDescription(transaction.category || '') || 'No description';
     const key = name.toLowerCase();
     const description = descriptions.get(key) || { key, name, total: 0, count: 0 };

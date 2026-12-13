@@ -22,21 +22,18 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
   const router = useRouter();
   const projects = initialProjects;
   
-  // Modal States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editProject, setEditProject] = useState<Project | null>(null);
   const [fundProject, setFundProject] = useState<Project | null>(null);
 
   const handleProjectSaved = () => {
-    router.refresh(); // Tell Next.js to re-fetch Server Components
-    // We could manually update local state here, but a full refresh is safer for MVP
+    router.refresh();
     window.location.reload(); 
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-24 selection:bg-indigo-500/30 relative">
       
-      {/* Header Area */}
       <div className="px-6 pt-12 pb-6 sticky top-0 bg-slate-950/80 backdrop-blur-xl z-30 border-b border-slate-800/50">
         <h1 className="text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-blue-400">
           Stability Vault
@@ -48,7 +45,6 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
 
       <div className="px-6 py-6 space-y-8">
         
-        {/* Magic Month / Vault Balance */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl" />
           
@@ -66,7 +62,6 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
           </div>
         </div>
 
-        {/* Active Projects Grid */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-slate-400 px-2 uppercase tracking-widest">Exempt Projects</h3>
           
@@ -97,7 +92,6 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
                       </div>
                     </div>
                     
-                    {/* Progress Bar */}
                     <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800/50 relative z-10 mb-4">
                       <div 
                         className="bg-indigo-500 h-2.5 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.5)] transition-all duration-1000 ease-out" 
@@ -105,7 +99,6 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
                       ></div>
                     </div>
 
-                    {/* Action Buttons */}
                     <div className="flex gap-2 relative z-10">
                       <button 
                         onClick={() => setFundProject(project)}
@@ -136,7 +129,6 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
 
       </div>
 
-      {/* Modals */}
       {isCreateOpen && (
         <ProjectModal 
           onClose={() => setIsCreateOpen(false)} 

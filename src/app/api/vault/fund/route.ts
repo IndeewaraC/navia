@@ -19,8 +19,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsedData = FundSchema.parse(body);
 
-    // A contribution records project progress only. No payment account or
-    // operational-budget transaction is involved.
     const { data: project, error: projectError } = await supabase
       .from('exempt_projects')
       .select('saved_amount')
@@ -32,8 +30,6 @@ export async function POST(request: Request) {
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
     const newSaved = (Math.round(Number(project.saved_amount) * 100) + Math.round(parsedData.amount * 100)) / 100;
-    // Compare the previously read amount so simultaneous contributions cannot
-    // silently overwrite each other. A conflict can be retried after refreshing.
     const { data: updatedProject, error: updateError } = await supabase
       .from('exempt_projects')
       .update({ saved_amount: newSaved })

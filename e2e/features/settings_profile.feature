@@ -30,7 +30,6 @@ Feature: Settings - Profile and Engine Configuration
     And clicks on "Save Configuration"
     Then the system should <expected_behavior>
 
-    # Note: Modern browsers block non-date inputs on type="date", but API/Raw input should still be tested.
     Examples:
       | description                  | input_value  | expected_behavior                  |
       | Type with letters            | abcdef       | reject the input as invalid format |

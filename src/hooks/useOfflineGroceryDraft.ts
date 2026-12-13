@@ -31,9 +31,7 @@ export function useOfflineGroceryDraft(tripId: string, initialDraft: GroceryItem
   const pricingRef = useRef(pricing);
   const itemsRef = useRef(items);
 
-  // Initialize network listeners and hydrate from local cache on mount
   useEffect(() => {
-    // Browser storage and connectivity are unavailable during server rendering.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsOffline(!navigator.onLine);
 
@@ -41,14 +39,12 @@ export function useOfflineGroceryDraft(tripId: string, initialDraft: GroceryItem
     if (cachedDraft) {
       try {
         const parsed = JSON.parse(cachedDraft);
-        // Migration: If it's the old array format, convert it
         if (Array.isArray(parsed)) {
           setItems(parsed);
           itemsRef.current = parsed;
           setStoreName('Local Supermarket');
           setPendingSync(true);
         } else {
-          // New object format
           setItems(parsed.items || []);
           itemsRef.current = parsed.items || [];
           const cachedPricing = { ...DEFAULT_PRICING, ...parsed.pricing };
@@ -103,7 +99,6 @@ export function useOfflineGroceryDraft(tripId: string, initialDraft: GroceryItem
     saveToStorage(newName, items);
   }, [items, saveToStorage]);
 
-  // Atomic update function that immediately writes to disk
   const updateItem = useCallback((id: string, updates: Partial<GroceryItem>) => {
     const nextState = itemsRef.current.map(item =>
       item.id === id ? { ...item, ...updates } : item
@@ -113,7 +108,6 @@ export function useOfflineGroceryDraft(tripId: string, initialDraft: GroceryItem
     saveToStorage(storeName, nextState);
   }, [storeName, saveToStorage]);
 
-  // Clear cache post-sync
   const clearDraft = useCallback(() => {
     localStorage.removeItem(`navia_grocery_draft_${tripId}`);
     setPendingSync(false);
@@ -139,7 +133,6 @@ export function useOfflineGroceryDraft(tripId: string, initialDraft: GroceryItem
     saveToStorage(storeName, nextState);
   }, [storeName, saveToStorage]);
 
-  // Real-time subtotal calculation powered by the cached state
   const rawSubtotal = items
     .reduce((sum, item) => sum + item.shelfPrice, 0);
 

@@ -3,7 +3,6 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getBudgetCycleStatus } from '@/src/lib/budgetCycle';
 
-// Zero-Trust Payload Validation
 const TransactionSchema = z.object({
   source_account_id: z.string().uuid({ message: "Invalid account ID" }),
   project_id: z.string().uuid().optional().nullable(),
@@ -18,21 +17,17 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     
-    // 1. Authenticate the session (Tenant Identification)
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    // 2. Validate incoming payload against the schema
     const body = await request.json();
     const parsedData = TransactionSchema.parse(body);
 
-    // 3. Dual-Layer Limit Engine: Pre-flight checks for operational expenses
     let thresholdAlert = null;
     
     if (parsedData.txn_type === 'EXPENSE' && !parsedData.is_budget_cap_exempt) {
-      // Retrieve the routine monthly limit for the source account
       const { data: account } = await supabase
         .from('payment_accounts')
         .select('routine_monthly_limit')
@@ -41,7 +36,6 @@ export async function POST(request: Request) {
         .single();
 
       if (account && account.routine_monthly_limit > 0) {
-        // Match the dashboard's current cycle and explicitly selected reset.
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('anchor_pay_date')
@@ -66,7 +60,6 @@ export async function POST(request: Request) {
         const totalOperationalSpend = (currentSpend?.reduce((sum, txn) => sum + Number(txn.amount), 0) || 0) + (isInActiveCycle ? parsedData.amount : 0);
         const spendPercentage = (totalOperationalSpend / account.routine_monthly_limit) * 100;
 
-        // Generate Navia threshold warnings
         if (isInActiveCycle && spendPercentage >= 100) {
           thresholdAlert = { level: 'BREACH', message: '100% Operational Limit Exceeded', current_spend: totalOperationalSpend };
         } else if (isInActiveCycle && spendPercentage >= 80) {
@@ -75,8 +68,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // 4. Commit the transaction to the Navia Vault
-    // RLS automatically enforces that user_id matches auth.uid() at the database layer
     const { data: transaction, error: insertError } = await supabase
       .from('transactions')
       .insert({
@@ -86,7 +77,7 @@ export async function POST(request: Request) {
         transaction_date: parsedData.transaction_date,
         category: parsedData.category,
         is_budget_cap_exempt: parsedData.is_budget_cap_exempt,
-        exempt_project_id: parsedData.project_id || null, // Map the generic project_id to the specific column
+        exempt_project_id: parsedData.project_id || null,
         user_id: user.id, 
       })
       .select()
@@ -97,7 +88,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to record transaction' }, { status: 500 });
     }
 
-    // 5. Return success payload including any Dual-Layer threshold alerts
     return NextResponse.json(
       { 
         message: 'Transaction securely logged.', 

@@ -1,14 +1,7 @@
-/**
- * Global Data Store for E2E Tests
- * 
- * Used to store and share state between steps in Cucumber scenarios,
- * preventing hardcoded values and promoting data reuse.
- */
 
 export class GlobalTestData {
   private static instance: GlobalTestData;
   
-  // Shared state variables
   public userEmail: string = '';
   public otpCode: string = '';
   public currentPaymentMethod: {
@@ -18,12 +11,8 @@ export class GlobalTestData {
   public testSessionToken: string = '';
 
   private constructor() {
-    // Private constructor for Singleton pattern
   }
 
-  /**
-   * Get the singleton instance of the GlobalTestData
-   */
   public static getInstance(): GlobalTestData {
     if (!GlobalTestData.instance) {
       GlobalTestData.instance = new GlobalTestData();
@@ -31,9 +20,6 @@ export class GlobalTestData {
     return GlobalTestData.instance;
   }
 
-  /**
-   * Clears all stored data (ideal for an After() hook)
-   */
   public resetData(): void {
     this.userEmail = '';
     this.otpCode = '';
@@ -41,7 +27,6 @@ export class GlobalTestData {
     this.testSessionToken = '';
   }
 
-  // Common Test Constants
   public readonly validEmails = {
     standard: 'qa+standard@navia.test',
     admin: 'qa+admin@navia.test'

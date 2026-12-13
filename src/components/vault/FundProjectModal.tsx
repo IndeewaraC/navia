@@ -59,7 +59,6 @@ export default function FundProjectModal({ project, onClose, onSuccess }: FundPr
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="fund-project-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 relative">
-        {/* Glow effect */}
         <div className="absolute top-0 left-0 -mt-8 -ml-8 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl" />
         
         <h2 id="fund-project-title" className="text-xl font-bold text-slate-100 mb-2 relative z-10">

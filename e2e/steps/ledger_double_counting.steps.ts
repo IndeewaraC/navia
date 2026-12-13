@@ -50,7 +50,7 @@ let apiContext: APIRequestContext;
 let transferResponse: APIResponse;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let responseData: any;
-let initialSpend: number = 200.00; // Mocked initial state for the test
+let initialSpend: number = 200.00;
 let testUserId: string;
 let testAccountId: string;
 

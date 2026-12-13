@@ -23,7 +23,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
   
   const [amount, setAmount] = useState('');
   
-  // Use Case 7: Merchant Autocomplete State
   const [merchantInput, setMerchantInput] = useState('');
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [filteredMerchants, setFilteredMerchants] = useState<Merchant[]>([]);
@@ -100,7 +99,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Unauthorized');
 
-      // 1. Auto-provision new merchant if it doesn't exist in the Shop List
       const existingMerchant = merchants.find(m => m.merchant_name.toLowerCase() === merchantInput.toLowerCase());
       if (!existingMerchant) {
         await supabase.from('user_merchants').insert({
@@ -110,7 +108,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
         });
       }
 
-      // 2. Submit Transaction via API to enforce ledger logic (CR-05 ready)
       const res = await fetch('/api/transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -129,14 +126,12 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
 
       if (!res.ok) throw new Error(data.error || 'Failed to log expense');
 
-      // 3. Reset State & Close
       setAmount('');
       setMerchantInput('');
       setIsExempt(false);
       setSelectedProjectId('');
       setShowDropdown(false);
 
-      // Check for Navia Dual-Layer alerts (80% or 100% operational breach)
       if (data.threshold_alert) {
         setWarning(data.threshold_alert);
       } else {
@@ -159,7 +154,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-950/80 backdrop-blur-sm font-sans text-slate-100 selection:bg-emerald-500/30">
       <div role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" className="w-full max-w-lg max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top))-max(0.75rem,env(safe-area-inset-bottom)))] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
         
-        {/* Header */}
         <div className="shrink-0 flex items-center justify-between p-4 sm:p-6 border-b border-slate-800/50">
           <h2 id="expense-modal-title" className="text-xl font-bold tracking-tight text-slate-100">Log Expense</h2>
           <button 
@@ -174,10 +168,8 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
           </button>
         </div>
 
-        {/* Body */}
         <form onSubmit={handleSubmit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
           
-          {/* Amount Input */}
           <div className="space-y-2 group">
             <label className="block text-sm font-semibold text-slate-300 transition-colors group-focus-within:text-emerald-400">
               Amount
@@ -199,7 +191,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
             </div>
           </div>
 
-          {/* Autocomplete Merchant Input (Use Case 7) */}
           <div className="space-y-2 group relative">
             <label className="block text-sm font-semibold text-slate-300 transition-colors group-focus-within:text-emerald-400">
               Merchant / Description
@@ -240,7 +231,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
             )}
           </div>
 
-          {/* Dynamic Payment Selector */}
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-300">
               Funding Source
@@ -264,7 +254,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
             </div>
           </div>
 
-          {/* Dual-Layer Exemption Toggle */}
           <div className="flex items-start space-x-3 bg-slate-950/50 p-4 rounded-xl border border-slate-800/80">
             <div className="flex items-center h-6">
               <input
@@ -305,7 +294,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
             </div>
           )}
 
-          {/* Dynamic Alerts */}
           {error && (
             <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-medium flex items-start space-x-3">
               <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -329,7 +317,6 @@ export default function QuickExpenseModal({ isOpen, onClose, paymentAccounts = [
             </div>
           )}
 
-          {/* Submit Action */}
           <button
             type="submit"
             disabled={loading}

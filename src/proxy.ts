@@ -27,7 +27,6 @@ export default async function proxy(request: NextRequest) {
     }
   );
 
-  // Refresh the auth token if necessary and check session state
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -46,7 +45,6 @@ export default async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/settings') ||
     request.nextUrl.pathname.startsWith('/vault');
 
-  // Redirect unauthenticated users trying to access protected routes
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
@@ -54,7 +52,6 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Redirect authenticated users away from login/signup pages
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = '/ledger';
@@ -66,13 +63,6 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

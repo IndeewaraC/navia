@@ -16,7 +16,6 @@ export default async function GroceriesPage() {
     redirect('/login');
   }
 
-  // Fetch the user's recent grocery trips
   const { data: trips } = await supabase
     .from('grocery_trips')
     .select('trip_id, store_name, trip_date, final_settled_total, receipt_items')
@@ -27,7 +26,6 @@ export default async function GroceriesPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-24 selection:bg-emerald-500/30">
       
-      {/* Header Area */}
       <div className="px-6 pt-12 pb-6 sticky top-0 bg-slate-950/80 backdrop-blur-xl z-30 border-b border-slate-800/50">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-100">
           Provisions
@@ -39,7 +37,6 @@ export default async function GroceriesPage() {
 
       <div className="px-6 py-6 space-y-8">
         
-        {/* Launchpad for a New Trip */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden group hover:border-emerald-500/50 transition-colors">
           <div className="absolute top-0 right-0 -mt-12 -mr-12 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl group-hover:bg-emerald-500/20 transition-colors" />
           
@@ -59,7 +56,6 @@ export default async function GroceriesPage() {
           </div>
         </div>
 
-        {/* Trip History */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-slate-400 px-2 uppercase tracking-widest">Past Receipts</h3>
           

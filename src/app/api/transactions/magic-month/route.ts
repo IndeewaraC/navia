@@ -13,7 +13,6 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     
-    // 1. Authenticate the session
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
@@ -22,8 +21,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsedData = MagicMonthRoutingSchema.parse(body);
 
-    // 2. Execute the Magic Month Transfer
-    // We log this as a 'TRANSFER' so it inherently bypasses the 80%/100% operational expense logic
     const { data: transaction, error: insertError } = await supabase
       .from('transactions')
       .insert({

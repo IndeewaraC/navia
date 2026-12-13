@@ -36,7 +36,6 @@
   --bottom-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Base resets to guarantee clean rendering */
 body {
   background-color: var(--color-slate-950);
   color: var(--color-slate-100);
@@ -44,7 +43,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom modern scrollbar for bold aesthetics */
 ::-webkit-scrollbar {
   width: 10px;
 }

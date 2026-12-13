@@ -1,10 +1,3 @@
-/**
- * Centralized Test Data Configuration
- * 
- * Update data here so you only have one place to change values
- * without needing to modify multiple .feature or .steps.ts files.
- */
-
 export const testData = {
   auth: {
     validNewUserEmail: 'chandrabanugunathilaka@gmail.com',

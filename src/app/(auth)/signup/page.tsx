@@ -17,8 +17,6 @@ export default function SignupPage() {
     setError('');
 
     try {
-      // Under the hood, signInWithOtp handles both signup and login in Supabase.
-      // We reuse the same endpoint, but provide distinct UX for registration.
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -32,7 +30,6 @@ export default function SignupPage() {
       }
 
       setSuccess(true);
-      // Wait a moment so the user sees the success state, then route to OTP verification
       setTimeout(() => {
         router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
       }, 1500);

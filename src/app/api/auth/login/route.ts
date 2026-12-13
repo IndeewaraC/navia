@@ -2,7 +2,6 @@ import { createClient } from '@/src/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-// Zero-Trust Payload Validation
 const LoginSchema = z.object({
   email: z.string().email({ message: "Invalid email address format" }),
 });
@@ -11,14 +10,10 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     
-    // 1. Validate incoming payload against the schema
     const { email } = LoginSchema.parse(body);
 
-    // 2. Initialize the Supabase Server Client
     const supabase = await createClient();
     
-    // 3. Dispatch the OTP via Supabase Auth
-    // shouldCreateUser is false to ensure this route only handles existing logins
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
