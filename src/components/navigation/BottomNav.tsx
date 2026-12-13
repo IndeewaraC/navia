@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 export default function BottomNav() {
   const pathname = usePathname();
 
-  // Route paths adjusted to match the `(dashboard)` route group namespace without a `/dashboard` prefix
   const navItems = [
     { name: 'Ledger', href: '/ledger', icon: '💳' },
     { name: 'Groceries', href: '/groceries', icon: '🛒' },

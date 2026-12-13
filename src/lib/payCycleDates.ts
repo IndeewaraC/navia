@@ -1,5 +1,3 @@
-// Navia's budget calendar stays in Winnipeg even when the server runs in UTC
-// or the user travels. Calendar-day arithmetic also avoids DST-short/long days.
 export const PAY_CYCLE_TIME_ZONE = 'America/Winnipeg';
 const DAY_MS = 86_400_000;
 
@@ -37,8 +35,6 @@ function dateFromDay(day: number): string {
   return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
-// The selected date is the next reset itself, not a recurring payday seed.
-// Keep the persisted cycle start when the user reschedules next month's reset.
 export function getPayCycleStatus(anchorDate: string | null | undefined, now: Date = new Date(), savedCycleStart?: string | null): PayCycleStatus {
   const today = localCalendarDate(now);
   const currentDay = calendarDay(today)!;
@@ -57,16 +53,12 @@ export function getPayCycleStatus(anchorDate: string | null | undefined, now: Da
 
   if (anchorDay <= currentDay) {
     return {
-      // An explicitly saved past anchor is authoritative, including corrections
-      // to an earlier date. A previously inferred start must never override it.
       cycle_start: dateFromDay(anchorDay), cycle_end: today, spend_end: today,
       next_pay_date: null, days_remaining: null,
       is_magic_month: false, paydays_this_month: 0, is_configured: true,
     };
   }
 
-  // Bootstrap existing monthly configurations once. The caller persists this
-  // start, so a later date edit or calendar month cannot discard current spend.
   const previousMonth = new Date(anchorDay * DAY_MS);
   const resetDayOfMonth = previousMonth.getUTCDate();
   previousMonth.setUTCDate(1);
@@ -78,7 +70,6 @@ export function getPayCycleStatus(anchorDate: string | null | undefined, now: Da
   return {
     cycle_start: dateFromDay(currentStart ?? initialStart), cycle_end: dateFromDay(anchorDay - 1), spend_end: today,
     next_pay_date: anchorDate!, days_remaining: anchorDay - currentDay,
-    // A manually chosen budget reset does not establish an income schedule.
     is_magic_month: false, paydays_this_month: 0, is_configured: true,
   };
 }

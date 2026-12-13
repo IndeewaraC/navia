@@ -16,14 +16,12 @@ function VerifyOtpForm() {
   const [timeLeft, setTimeLeft] = useState(60);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Redirect to login if accessed directly without an email parameter
   useEffect(() => {
     if (!email) {
       router.replace('/login');
     }
   }, [email, router]);
 
-  // Handle the 60-second resend cooldown timer
   useEffect(() => {
     if (timeLeft > 0) {
       const timerId = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
@@ -38,14 +36,12 @@ function VerifyOtpForm() {
     newOtp[index] = value.substring(value.length - 1);
     setOtp(newOtp);
 
-    // Auto-advance to the next input field
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
 
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    // Auto-retreat to the previous input field on backspace
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -74,7 +70,6 @@ function VerifyOtpForm() {
 
       if (!res.ok) throw new Error(data.error || 'Verification failed');
 
-      // Success: Proxy has set the HTTP-only cookie. Route to command center.
       router.push('/ledger');
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -89,7 +84,6 @@ function VerifyOtpForm() {
   const handleResend = async () => {
     if (timeLeft > 0) return;
     setTimeLeft(60);
-    // Trigger the /api/auth/login endpoint again to dispatch a new code
     try {
       await fetch('/api/auth/login', {
         method: 'POST',
@@ -101,7 +95,6 @@ function VerifyOtpForm() {
     }
   };
 
-  // Prevent render flash if no email is present
   if (!email) return null;
 
   return (

@@ -17,7 +17,6 @@ const adminAuthClient = createClient(supabaseUrl, supabaseServiceKey, {
 async function provisionTestUser(userName: string, baseEmail?: string) {
   let email: string;
   if (baseEmail && baseEmail.includes('@')) {
-    // Convert 'example@gmail.com' to 'example+standarduser_12345@gmail.com'
     const [localPart, domain] = baseEmail.split('@');
     email = `${localPart}+${userName.toLowerCase()}_${Date.now()}@${domain}`;
   } else {
@@ -54,7 +53,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 Given('I initialize the test user {string} from the global fixture', async function (userKey: string) {
-  // 1. Read the global JSON fixture dynamically
   const fixturePath = path.resolve(process.cwd(), 'e2e/fixtures/testUsers.json');
   const fixtureData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   const userData = fixtureData[userKey];
@@ -63,13 +61,11 @@ Given('I initialize the test user {string} from the global fixture', async funct
     throw new Error(`User configuration for "${userKey}" not found in testUsers.json`);
   }
 
-  // 2. Provision the Auth User (dynamically creates an email using the JSON prefix)
   const baseEmail = userData.emailAliasPrefix;
   const { userId, cookieString } = await provisionTestUser(userKey, baseEmail);
   this.testUserId = userId;
   this.cookieString = cookieString;
 
-  // 3. Provision the Payment Accounts based on the JSON Array
   for (const acc of userData.paymentOptions) {
     const { error } = await adminAuthClient.from('payment_accounts').insert({
       user_id: this.testUserId,
@@ -118,7 +114,6 @@ Then('the {string} account should have a monthly limit of ${float}', async funct
 });
 
 After(async function () {
-  // Leverage the ON DELETE CASCADE strategy we discussed
   if (this.testUserId) {
     await cleanupTestUser(this.testUserId);
   }

@@ -24,7 +24,6 @@ export default function SettingsPage() {
   const [configError, setConfigError] = useState('');
   const [configSaved, setConfigSaved] = useState(false);
   
-  // Payment Accounts State
   const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
   const [newAlias, setNewAlias] = useState('');
   const [newLimit, setNewLimit] = useState('');
@@ -47,7 +46,6 @@ export default function SettingsPage() {
         setUserId(user.id);
         setUserEmail(user.email || '');
         
-        // Load Anchor Date & Display Name
         const { data: profile } = await supabase
           .from('profiles')
           .select('anchor_pay_date, display_name')
@@ -60,7 +58,6 @@ export default function SettingsPage() {
         }
         setCycleStartDate(getPayCycleStatus(profile?.anchor_pay_date, new Date(), user.user_metadata?.navia_budget_cycle_start).cycle_start);
 
-        // Load Payment Accounts
         fetchAccounts(user.id);
       }
     }
@@ -88,8 +85,6 @@ export default function SettingsPage() {
         .from('profiles').select('anchor_pay_date').eq('id', userId).maybeSingle();
       if (profileError) throw new Error('Unable to load your current reset date.');
       const currentCycle = getPayCycleStatus(currentProfile?.anchor_pay_date, new Date(), user.user_metadata?.navia_budget_cycle_start);
-      // A past anchor establishes the current cycle. A future anchor schedules
-      // the next reset while retaining the independently chosen current start.
       const nextStart = anchorDate <= localCalendarDate() ? anchorDate : cycleStartDate;
       const { error: cycleError } = await supabase.auth.updateUser({
         data: { navia_budget_cycle_start: nextStart },
@@ -125,8 +120,8 @@ export default function SettingsPage() {
       user_id: userId,
       account_alias: newAlias,
       routine_monthly_limit: Number(newLimit),
-      current_statement_balance: 0, // Default starting balance
-      account_type: 'CREDIT' // Defaulting to credit, can be expanded later
+      current_statement_balance: 0,
+      account_type: 'CREDIT'
     });
 
     if (!error) {
@@ -147,7 +142,6 @@ export default function SettingsPage() {
       })
       .eq('account_id', id);
 
-    // Optimistically update the UI state
     setAccounts(prev => prev.map(acc => 
       acc.account_id === id 
         ? { ...acc, account_alias: updatedAlias, routine_monthly_limit: updatedLimit } 
@@ -179,7 +173,6 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-32 selection:bg-emerald-500/30">
       
-      {/* Header Area */}
       <div className="px-6 pt-12 pb-6 sticky top-0 bg-slate-950/80 backdrop-blur-xl z-30 border-b border-slate-800/50">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-100">
           Settings
@@ -191,7 +184,6 @@ export default function SettingsPage() {
 
       <div className="px-6 py-6 space-y-8">
         
-        {/* Engine Configuration */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden">
           <div className="flex items-center gap-4 mb-6">
             <div className="w-12 h-12 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center text-2xl shadow-inner">
@@ -266,7 +258,6 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Payment Methods Manager */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
@@ -321,7 +312,6 @@ export default function SettingsPage() {
               <p className="text-sm text-slate-500 text-center py-4 italic">No payment methods found.</p>
             )}
 
-            {/* Add New Method Form */}
             {isAddingMode && (
               <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-4 mt-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
                 <h3 className="text-sm font-bold text-emerald-400 mb-2">New Payment Method</h3>
@@ -355,7 +345,6 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Security / Logout */}
         <div className="pt-8">
           <button
             onClick={handleLogout}

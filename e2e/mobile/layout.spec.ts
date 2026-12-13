@@ -14,8 +14,6 @@ test.beforeAll(async () => {
   const root = process.cwd();
   const output = path.join(root, '.next/mobile-layout-harness');
   await mkdir(output, { recursive: true });
-  // Next ships webpack, so this harness uses the project's installed build
-  // tools to exercise real TSX and Tailwind styles without a second app.
   const loadBuildTool = createRequire(path.join(root, 'package.json'));
   const { webpack } = loadBuildTool('next/dist/compiled/webpack/webpack');
   await new Promise<void>((resolve, reject) => {
@@ -462,8 +460,8 @@ test('the final grocery total can be replaced with a decimal or restored to the 
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
-  { width: 360, height: 420 }, // short viewport, as when a keyboard reduces space
-  { width: 844, height: 390 }, // landscape
+  { width: 360, height: 420 },
+  { width: 844, height: 390 },
 ]) {
   test(`many grocery items can be priced and saved at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -484,7 +482,6 @@ for (const viewport of [
     await expect(prices).toHaveCount(30);
     const itemList = page.locator('[aria-label="Grocery items"]');
     await itemList.evaluate(el => { el.scrollTop = el.scrollHeight; });
-    // Adding an item remains possible even with the list scrolled to the end.
     await page.getByRole('textbox', { name: 'New grocery item' }).fill('New item with a long description');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(prices).toHaveCount(31);
@@ -494,11 +491,9 @@ for (const viewport of [
     await prices.first().fill('4.50');
     await expectNoHorizontalOverflow(page);
     await page.getByRole('spinbutton', { name: 'Final total', exact: true }).fill('100.25');
-    // Pricing and manual totals survive a refresh.
     await page.reload();
     await expect(prices.last()).toHaveValue('9.75');
     await expect(page.getByRole('spinbutton', { name: 'Final total', exact: true })).toHaveValue('100.25');
-    // Alternate between complete receipts and partial tracking saves.
     const partial = viewport.width === 320 || viewport.width === 844;
     if (partial) await page.getByRole('spinbutton', { name: 'Final total', exact: true }).fill('');
     await page.route('**/api/groceries/receipt', route => route.fulfill({ status: 201, json: { trip_id: 'saved-trip' } }));
@@ -541,7 +536,6 @@ for (const viewport of [
     const bounds = await submit.boundingBox();
     expect(bounds!.y).toBeGreaterThanOrEqual(0);
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
-    // The button must be hit-testable even where it overlaps the bottom nav.
     expect(await submit.evaluate(el => {
       const rect = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));

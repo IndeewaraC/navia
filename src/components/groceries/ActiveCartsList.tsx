@@ -13,7 +13,6 @@ export default function ActiveCartsList() {
   const [activeCarts, setActiveCarts] = useState<ActiveCart[]>([]);
 
   useEffect(() => {
-    // Scan local storage for all active grocery drafts
     const carts: ActiveCart[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -23,7 +22,6 @@ export default function ActiveCartsList() {
           const rawPayload = localStorage.getItem(key);
           if (rawPayload) {
             const parsed = JSON.parse(rawPayload);
-            // Ignore drafts that are empty arrays or have no items
             if (Array.isArray(parsed) && parsed.length > 0) {
               carts.push({ tripId, storeName: 'Local Supermarket', lastUpdated: Date.now() });
             } else if (parsed && parsed.items && parsed.items.length > 0) {
@@ -40,7 +38,6 @@ export default function ActiveCartsList() {
       }
     }
     
-    // Sort by most recently updated
     carts.sort((a, b) => b.lastUpdated - a.lastUpdated);
     setActiveCarts(carts);
   }, []);
@@ -74,7 +71,6 @@ export default function ActiveCartsList() {
         </div>
       ))}
 
-      {/* Always allow starting a new completely distinct cart */}
       <Link 
         href="/groceries/active" 
         className="w-full inline-flex items-center justify-center py-4 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm shadow-[0_0_15px_rgba(16,185,129,0.2)] hover:shadow-[0_0_25px_rgba(16,185,129,0.4)] hover:bg-emerald-400 transition-all active:scale-95"

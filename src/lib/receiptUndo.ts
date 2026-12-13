@@ -28,8 +28,6 @@ function signature(payload: string) {
   return createHmac('sha256', secret).update(`navia:receipt-undo:v1:${payload}`).digest();
 }
 
-// The signed snapshot lets Undo restore the original row without accepting
-// replacement receipt data from the browser or introducing a database migration.
 export function createReceiptUndoToken(receipt: ReceiptSnapshot, now = Date.now()) {
   const expiresAt = now + RECEIPT_UNDO_MS;
   const payload = Buffer.from(JSON.stringify({ receipt, expiresAt })).toString('base64url');

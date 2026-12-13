@@ -4,23 +4,18 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 export default function MagicMonthBanner({ isMagicMonth }: { isMagicMonth: boolean }) {
-  // Initialize visibility strictly based on whether it is a magic month
   const [isVisible, setIsVisible] = useState(isMagicMonth);
 
   useEffect(() => {
-    // If it's not a magic month, do nothing
     if (!isVisible || !isMagicMonth) return;
 
-    // Dismiss the notice after one minute on screen.
     const timer = setTimeout(() => {
       setIsVisible(false);
     }, 60 * 1000);
 
-    // Cleanup timer if the component unmounts early
     return () => clearTimeout(timer);
   }, [isVisible, isMagicMonth]);
 
-  // If the timer has popped or it's not a magic month, render nothing
   if (!isVisible || !isMagicMonth) return null;
 
   return (

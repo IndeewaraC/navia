@@ -15,7 +15,6 @@ export default async function VaultPage() {
     redirect('/login');
   }
 
-  // Fetch the user's designated Emergency / Vault account
   const { data: vaultAccount } = await supabase
     .from('payment_accounts')
     .select('account_id, account_alias, current_statement_balance')
@@ -24,7 +23,6 @@ export default async function VaultPage() {
     .limit(1)
     .single();
 
-  // Fetch real exempt projects from the database
   const { data: activeProjects } = await supabase
     .from('exempt_projects')
     .select('*')

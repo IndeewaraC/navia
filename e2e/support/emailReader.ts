@@ -1,14 +1,6 @@
 import imaps from 'imap-simple';
 import { simpleParser } from 'mailparser';
 
-/**
- * Connects to the configured Gmail account via IMAP and retrieves the most recent 
- * OTP (6 digits) sent to a specific alias.
- * 
- * @param targetEmailAlias - The specific test email alias the OTP was sent to (e.g. user+test1@gmail.com)
- * @param maxRetries - How many times to poll the inbox
- * @param retryDelayMs - Delay between polls
- */
 export async function getOtpFromGmail(
   targetEmailAlias: string, 
   maxRetries = 5, 
@@ -38,7 +30,6 @@ export async function getOtpFromGmail(
       const messages = await connection.search(searchCriteria, fetchOptions);
       
       if (messages.length > 0) {
-        // Get the latest message if multiple arrived
         const latestMessage = messages[messages.length - 1];
         const all = latestMessage.parts.find((part: any) => part.which === 'TEXT');
         
@@ -46,7 +37,6 @@ export async function getOtpFromGmail(
           const parsed = await simpleParser(all.body);
           const bodyText = parsed.text || '';
           
-          // Use regex to find a 6-digit number (common for OTPs)
           const match = bodyText.match(/\b\d{6}\b/);
           if (match) {
             console.log('[IMAP] OTP successfully extracted!');
@@ -56,7 +46,6 @@ export async function getOtpFromGmail(
         }
       }
       
-      // Wait before retrying
       if (attempt < maxRetries) {
         await new Promise(r => setTimeout(r, retryDelayMs));
       }

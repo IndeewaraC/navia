@@ -14,14 +14,12 @@ export async function GET(request: Request) {
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost',
     process.env.SUPABASE_SERVICE_ROLE_KEY || 'dummy_key'
   );
-  // 1. Secure the Cron Endpoint
   const authHeader = request.headers.get('authorization');
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    // 2. Fetch users who want reports today (e.g., Sunday = 0)
     const today = new Date().getDay();
     
     const { data: profiles, error: profileError } = await supabaseAdmin
@@ -31,10 +29,7 @@ export async function GET(request: Request) {
       
     if (profileError || !profiles) throw new Error('Failed to fetch profiles');
 
-    // 3. Generate and dispatch reports
-    // In a production environment, you would batch these or use a queue for scale
     for (const profile of profiles) {
-      // Calculate start of week
       const startOfWeek = new Date();
       startOfWeek.setDate(startOfWeek.getDate() - 7);
       
@@ -47,7 +42,6 @@ export async function GET(request: Request) {
         
       const weeklySpend = transactions?.reduce((sum, txn) => sum + Number(txn.amount), 0) || 0;
       
-      // 4. Send the Email via Gmail SMTP
       await transporter.sendMail({
         from: `"Navia Engine" <${process.env.GMAIL_USER}>`,
         to: profile.email,

@@ -10,7 +10,7 @@ interface Project {
 }
 
 interface ProjectModalProps {
-  project?: Project; // If provided, we are editing
+  project?: Project;
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -61,7 +61,6 @@ export default function ProjectModal({ project, onClose, onSuccess }: ProjectMod
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 relative overflow-hidden">
-        {/* Glow effect */}
         <div className="absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl" />
         
         <h2 className="text-xl font-bold text-slate-100 mb-6 relative z-10">

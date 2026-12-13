@@ -30,7 +30,6 @@ export default function LoginPage() {
       }
 
       setSuccess(true);
-      // Wait a moment so the user sees the success state, then route to OTP verification
       setTimeout(() => {
         router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
       }, 1500);

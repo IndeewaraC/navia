@@ -72,7 +72,7 @@ export default function GroceryChecklist({ tripId, storeName, initialItems }: Gr
           discount_amount: discounts,
           final_settled_total: finalTotal,
           total_mode: manualTotal !== null ? 'manual' : finalTotal !== null ? 'calculated' : 'unknown',
-          items: items // Send items to update their status (e.g., rollover unchecked items)
+          items: items
         }),
       });
 
@@ -95,7 +95,6 @@ export default function GroceryChecklist({ tripId, storeName, initialItems }: Gr
   return (
     <div className="w-full max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden font-sans text-slate-100 selection:bg-indigo-500/30">
       
-      {/* Header & Connectivity Status */}
       <div className="p-4 sm:p-6 border-b border-slate-800 bg-slate-900/50 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="flex-1 min-w-0 w-full">
           <input 
@@ -121,7 +120,6 @@ export default function GroceryChecklist({ tripId, storeName, initialItems }: Gr
         </div>
       </div>
 
-      {/* Interactive Checklist */}
       <div className="p-4 sm:p-6 space-y-4 max-h-[50dvh] overflow-y-auto" aria-label="Grocery items">
         {items.map((item) => (
           <div 
@@ -177,7 +175,6 @@ export default function GroceryChecklist({ tripId, storeName, initialItems }: Gr
         )}
       </div>
         
-        {/* Add New Item Form */}
         <form onSubmit={handleAddItem} className="flex gap-2 px-4 pb-4 sm:px-6 sm:pb-6">
           <input
             type="text"
@@ -197,7 +194,6 @@ export default function GroceryChecklist({ tripId, storeName, initialItems }: Gr
           </button>
         </form>
 
-      {/* Checkout Terminal */}
       <div className="p-4 sm:p-6 bg-slate-950 border-t border-slate-800 space-y-4">
         <div className="flex items-center justify-between text-sm">
           <span className="text-slate-400 font-medium">Subtotal</span>

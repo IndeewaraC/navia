@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
-// Load local environment variables for tests
 dotenv.config({ path: '.env.local' });
 
 export default defineConfig({

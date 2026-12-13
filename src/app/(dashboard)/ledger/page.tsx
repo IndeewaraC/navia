@@ -9,13 +9,11 @@ import { getBudgetCycleStatus } from '@/src/lib/budgetCycle';
 import { formatCalendarDate } from '@/src/lib/calendarDateDisplay';
 
 export default async function DashboardPage() {
-  // Await createClient() as mandated by Next.js 15+ cookies() async restrictions
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return null; // Middleware handles the redirect
+  if (!user) return null;
 
-  // 1. Fetch ALL Payment Accounts
   const { data: accounts } = await supabase
     .from('payment_accounts')
     .select('account_id, account_alias, routine_monthly_limit')
@@ -23,13 +21,11 @@ export default async function DashboardPage() {
 
 
 
-  // Fetch active projects for the FAB dropdown
   const { data: activeProjects } = await supabase
     .from('exempt_projects')
     .select('project_id, name')
     .eq('user_id', user.id);
 
-  // Fetch the User's Profile for the Display Name
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('display_name, anchor_pay_date')
@@ -40,10 +36,8 @@ export default async function DashboardPage() {
     
   const dashboardTitle = profile?.display_name ? `${profile.display_name}'s Vault` : 'Command Center';
 
-  // 2. Fetch Active Cycle Status
   const cycleData = await getBudgetCycleStatus(supabase, user, profile?.anchor_pay_date);
 
-  // 3. Fetch Spend Data for the Current Cycle
   const isMissingAnchor = !cycleData.is_configured;
   const txns = await fetchSpendingTransactions(supabase, user.id, {
     startDate: cycleData.cycle_start,
@@ -64,8 +58,6 @@ export default async function DashboardPage() {
     .order('transaction_id', { ascending: false })
     .limit(10);
 
-  // Calculate Dual-Layer Gauge logic
-  // Use the sum of all monthly limits
   const limit = (accounts || []).reduce((acc, account) => acc + (account.routine_monthly_limit || 0), 0);
   const spendPercentage = limit > 0 ? Math.min((operationalSpend / limit) * 100, 100) : (operationalSpend > 0 ? 100 : 0);
   
@@ -88,9 +80,7 @@ export default async function DashboardPage() {
 
       <MagicMonthBanner isMagicMonth={cycleData?.is_magic_month || false} />
 
-      {/* Spend Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Operational Spend Gauge */}
         <section className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 blur-[40px] rounded-full pointer-events-none" />
           
@@ -111,7 +101,6 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        {/* Exempt & Medical Spend */}
         <section className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="absolute bottom-0 right-0 w-32 h-32 bg-indigo-500/10 blur-[40px] rounded-full pointer-events-none" />
           
@@ -132,7 +121,6 @@ export default async function DashboardPage() {
 
       <TotalSpendCard operational={operationalSpend} exempt={exemptSpend} total={spending.total} />
 
-      {/* Funding Sources */}
       {accounts && accounts.length > 0 && (
         <section>
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4 px-2">Active Funding Sources</h2>
@@ -167,7 +155,6 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {/* Anchor Date Warning */}
       {isMissingAnchor && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-3">
           <span className="text-xl">⚠️</span>
@@ -180,12 +167,10 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Early Cycle Warning Injection */}
       {cycleData && cycleData.is_magic_month && (accounts || []).length > 0 && (
         <EarlyCycleWarnings cycle={cycleData} />
       )}
 
-      {/* Recent Feed */}
       <section>
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4 px-2">Recent Transactions</h2>
         <div className="space-y-3">
@@ -222,7 +207,6 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Pass all accounts and active projects to the FAB so it can process transactions */}
       <QuickExpenseFAB 
         paymentAccounts={accounts || []} 
         activeProjects={activeProjects || []} 

@@ -4,10 +4,8 @@ export default function MarketingPage() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-80px)] mt-20">
       
-      {/* Hero Section */}
       <section className="relative px-4 py-20 md:py-32 flex flex-col items-center justify-center text-center overflow-hidden">
         
-        {/* Abstract Gradient Mesh */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/20 blur-[120px] rounded-full pointer-events-none -z-10" />
         
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-emerald-500/30 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-8 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
@@ -38,7 +36,6 @@ export default function MarketingPage() {
         
       </section>
 
-      {/* Feature Grid */}
       <section id="features" className="py-24 px-4 bg-slate-950 relative border-t border-slate-900">
         <div className="max-w-6xl mx-auto">
           
@@ -49,7 +46,6 @@ export default function MarketingPage() {
 
           <div className="grid md:grid-cols-3 gap-6">
             
-            {/* Feature 1 */}
             <div className="bg-slate-900/50 backdrop-blur-sm border border-slate-800 p-8 rounded-3xl hover:border-emerald-500/30 transition-colors group">
               <div className="w-14 h-14 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform shadow-lg shadow-black/50">
                 💳
@@ -60,7 +56,6 @@ export default function MarketingPage() {
               </p>
             </div>
 
-            {/* Feature 2 */}
             <div className="bg-slate-900/50 backdrop-blur-sm border border-slate-800 p-8 rounded-3xl hover:border-emerald-500/30 transition-colors group">
               <div className="w-14 h-14 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform shadow-lg shadow-black/50">
                 🏦
@@ -71,7 +66,6 @@ export default function MarketingPage() {
               </p>
             </div>
 
-            {/* Feature 3 */}
             <div className="bg-slate-900/50 backdrop-blur-sm border border-slate-800 p-8 rounded-3xl hover:border-emerald-500/30 transition-colors group">
               <div className="w-14 h-14 bg-slate-800 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform shadow-lg shadow-black/50">
                 🛒
@@ -86,7 +80,6 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      {/* Security Banner */}
       <section id="security" className="py-24 px-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-emerald-950/20 backdrop-blur-3xl -z-10" />
         <div className="max-w-4xl mx-auto text-center bg-slate-900 border border-emerald-900/50 p-12 rounded-[3rem] shadow-2xl relative">

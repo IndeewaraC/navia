@@ -7,7 +7,6 @@ export default function ActiveCartButton() {
   const [hasDraft, setHasDraft] = useState(false);
 
   useEffect(() => {
-    // Check if the user has an active offline draft saved
     const draft = localStorage.getItem('navia_grocery_draft_active_trip');
     if (draft && JSON.parse(draft).length > 0) {
       setHasDraft(true);

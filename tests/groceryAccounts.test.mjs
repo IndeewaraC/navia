@@ -14,7 +14,6 @@ let ActiveGroceryTripPage;
 let POST;
 let revalidatedPaths = [];
 
-// Exercise the real server page and receipt handler against a local data boundary.
 try {
   Module._load = function (specifier, ...args) {
     if (specifier === '@/src/lib/supabase/server') {

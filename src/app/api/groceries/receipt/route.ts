@@ -42,10 +42,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. We no longer auto-insert into `transactions`. 
-    // The Grocery module is for reporting and receipt tracking only.
 
-    // 3. Log the Grocery Trip Details
     const { data: trip, error: tripError } = await supabase
       .from('grocery_trips')
       .insert({

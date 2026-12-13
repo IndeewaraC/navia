@@ -18,7 +18,6 @@ export default async function ActiveGroceryTripPage({
     redirect('/login');
   }
 
-  // Grocery receipts track prices independently of the user's payment accounts.
   const params = await searchParams;
   let tripIdParam = params.tripId;
   if (Array.isArray(tripIdParam)) {

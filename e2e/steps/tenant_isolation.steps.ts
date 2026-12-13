@@ -44,7 +44,6 @@ export async function cleanupTestUser(userId: string) {
   await adminAuthClient.auth.admin.deleteUser(userId);
 }
 
-// Shared state for the scenario
 let userAContext: APIRequestContext;
 let userBContext: APIRequestContext;
 let userATransactionId: string;
@@ -66,10 +65,6 @@ Given('a provisioned test user {string} with an active session', async function 
 });
 
 Given('{string} has an existing transaction record', async function (userName: string) {
-  // Seed a transaction for UserA in the database using admin client
-  // Wait, transactions need a source_account_id which is a UUID.
-  // The table is `payment_accounts`. UserA might need an account.
-  // Actually, let's just create a payment account for UserA first.
   const { data: account, error: accError } = await adminAuthClient.from('payment_accounts').insert({
     user_id: userAId,
     account_alias: 'Test Account',
@@ -108,7 +103,6 @@ Given('a separately authenticated API context for test user {string}', async fun
 });
 
 When('{string} sends a GET request attempting to fetch {string}\'s transaction', async function (userB: string, userA: string) {
-  // UserB attempts to access UserA's transaction
   const response = await userBContext.get(`/api/transactions/${userATransactionId}`);
   fetchStatus = response.status();
   
@@ -122,8 +116,6 @@ When('{string} sends a GET request attempting to fetch {string}\'s transaction',
 });
 
 Then('the API response status code should be {int} or return an empty array', async function (expectedStatus: number) {
-  // RLS typically acts like the record doesn't exist (returns 404 or empty array) 
-  // instead of 403 Forbidden to prevent enumeration attacks.
   if (fetchStatus === 200) {
     expect(Array.isArray(fetchResponse)).toBe(true);
     expect(fetchResponse.length).toBe(0);
@@ -133,7 +125,6 @@ Then('the API response status code should be {int} or return an empty array', as
 });
 
 Then('no transaction data belonging to {string} is exposed', async function (userName: string) {
-  // Assert that the response doesn't contain UserA's sensitive data
   if (fetchResponse && !Array.isArray(fetchResponse)) {
     expect(fetchResponse.id).not.toBe(userATransactionId);
   }

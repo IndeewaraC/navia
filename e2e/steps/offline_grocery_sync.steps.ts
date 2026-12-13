@@ -49,14 +49,12 @@ let context: BrowserContext;
 let testUserId: string;
 
 Given('{string} has an active grocery trip at {string}', async function (username: string, store: string) {
-  // Provision an authenticated session for the test
   const { userId, cookieString } = await provisionTestUser(username);
   testUserId = userId;
 
   const browser = await chromium.launch();
   context = await browser.newContext({ baseURL: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000' });
   
-  // Apply cookies to playwright browser context
   const parsedCookies = cookieString.split('; ').map(c => {
     const [name, ...rest] = c.split('=');
     return { name, value: rest.join('='), domain: 'localhost', path: '/' };
@@ -66,11 +64,6 @@ Given('{string} has an active grocery trip at {string}', async function (usernam
   page = await context.newPage();
   await page.goto(`/groceries/active?tripId=mock-trip-id`);
   
-  // Since we don't have store name in header out of the box in active page if it's new trip, 
-  // we might just need to wait for the page to load 'Live Cart' instead of the h2 store
-  // or we can wait for the input that holds the store name.
-  // The component starts with storeName="Local Supermarket" or empty.
-  // We will just verify it loaded.
   await expect(page.locator('text=Live Cart')).toBeVisible();
 });
 
@@ -80,22 +73,18 @@ Given('the Navia app is loaded on their mobile device', async function () {
 
 When('the device loses network connection', async function () {
   await context.setOffline(true);
-  await expect(page.locator('text=⚡')).toBeVisible(); // 'Offline (Saved)' badge
+  await expect(page.locator('text=⚡')).toBeVisible();
 });
 
 When('{string} ticks off {string} and updates the price to ${float}', async function (username: string, item: string, price: number) {
-  // We need to add the item first because the list starts empty
   const addInput = page.locator('input[placeholder="Add new item..."]');
   await addInput.fill(item);
   await page.locator('button', { hasText: 'Add' }).click();
 
-  // Locate the specific item row (go up two levels from the span)
   const itemRow = page.locator(`span:has-text("${item}")`).locator('xpath=../..');
   
-  // Tick the checkbox
   await itemRow.locator('input[type="checkbox"]').check();
   
-  // Enter the shelf price
   await itemRow.locator('input[type="number"]').fill(price.toString());
 });
 
@@ -133,7 +122,6 @@ Then('submitting the receipt should successfully saved in the Grocery page.', as
   const postData = JSON.parse(request.postData()!);
   expect(postData.raw_subtotal).toBe(14.50);
   
-  // Verify redirect to grocery page upon success
   await expect(page).toHaveURL(/\/groceries/);
 });
 

@@ -12,8 +12,6 @@ tsNode.register({
 const require = createRequire(import.meta.url);
 let database;
 const originalLoad = Module._load;
-// Load the real page and route, substituting only their external service and
-// navigation boundaries. No live account, database or financial data is used.
 Module._load = function (id, parent, isMain) {
   if (id === '@/src/lib/supabase/server' || id === '@/src/lib/supabase/client') {
     return { createClient: () => database };
@@ -124,7 +122,6 @@ test('screenshot flow keeps October 14 spend until November 14 and preserves his
   html = renderToStaticMarkup(await DashboardPage());
   assert.match(html, /\$85\.00/);
   assert.match(html, /\$15\.00/);
-  // Tenant and date filters are exercised against real stored fixture rows.
   const windowQueries = db.queries.filter(q => q.table === 'transactions' && q.filters.some(([key]) => key === 'transaction_date'));
   assert.ok(windowQueries.every(q => q.filters.some(([key, value]) => key === 'user_id' && value === userId)));
 
@@ -189,7 +186,7 @@ test('authentication and failed profile/spending reads cannot become false zero 
 test('rescheduling a future reset cannot hide existing spending or move the start', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-21T02:00:00Z') });
   const db = fixture();
-  await DashboardPage(); // Persist the initial monthly cycle once.
+  await DashboardPage();
   db.tables.profiles[0].anchor_pay_date = '2026-12-05';
   let html = renderToStaticMarkup(await DashboardPage());
   assert.match(html, /\$70\.00/);
@@ -197,7 +194,7 @@ test('rescheduling a future reset cannot hide existing spending or move the star
   assert.match(html, /Next reset: 2026-12-05/);
   t.mock.timers.setTime(Date.parse('2026-11-15T18:00:00Z'));
   html = renderToStaticMarkup(await DashboardPage());
-  assert.match(html, /\$75\.00/); // Includes the November 14 expense; no reset then.
+  assert.match(html, /\$75\.00/);
   assert.match(html, /Next reset: 2026-12-05/);
 });
 
