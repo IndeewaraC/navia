@@ -3,21 +3,24 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { calculateGroceryTotal } from '@/src/lib/groceryPricing';
 import { revalidatePath } from 'next/cache';
+import { readJson, requestFailure } from '@/src/lib/requestSecurity';
+import { limitWrites } from '@/src/lib/rateLimit';
+import { isCalendarDate } from '@/src/lib/payCycleDates';
 
 const GroceryReceiptSchema = z.object({
-  store_name: z.string().min(1, { message: "Store name is required" }),
-  trip_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  raw_subtotal: z.number().nonnegative(),
-  tax_and_fees: z.number().nonnegative().default(0),
-  discount_amount: z.number().nonnegative().default(0),
-  final_settled_total: z.number().positive().nullable(),
+  store_name: z.string().trim().min(1, { message: "Store name is required" }).max(120),
+  trip_date: z.string().refine(isCalendarDate, 'Enter a valid YYYY-MM-DD date.'),
+  raw_subtotal: z.number().nonnegative().max(99_999_999.99),
+  tax_and_fees: z.number().nonnegative().max(99_999_999.99).default(0),
+  discount_amount: z.number().nonnegative().max(99_999_999.99).default(0),
+  final_settled_total: z.number().positive().max(99_999_999.99).nullable(),
   total_mode: z.enum(['calculated', 'manual', 'unknown']).default('calculated'),
   items: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    shelfPrice: z.number().nonnegative(),
+    id: z.string().min(1).max(128),
+    name: z.string().trim().min(1).max(200),
+    shelfPrice: z.number().nonnegative().max(99_999_999.99),
     isChecked: z.boolean()
-  }))
+  })).max(500)
 });
 
 export async function POST(request: Request) {
@@ -29,8 +32,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await readJson(request, 262_144);
     const parsedData = GroceryReceiptSchema.parse(body);
+    await limitWrites(user.id);
 
     const manualTotal = parsedData.total_mode === 'manual' ? parsedData.final_settled_total : null;
     const pricing = calculateGroceryTotal(parsedData.items, parsedData.tax_and_fees, parsedData.discount_amount, manualTotal);
@@ -67,6 +71,8 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    const failure = requestFailure(error);
+    if (failure) return failure;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.issues.map(e => e.message).join(', ') }, { status: 400 });
     }

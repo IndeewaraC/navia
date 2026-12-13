@@ -36,6 +36,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+See [security configuration](SECURITY.md) for the required database migration, CAPTCHA settings, and production secrets.
+
 First, run the development server:
 
 ```bash

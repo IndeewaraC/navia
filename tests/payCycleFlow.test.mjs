@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 let database;
 const originalLoad = Module._load;
 Module._load = function (id, parent, isMain) {
+  if (id === '@/src/lib/rateLimit') return { limitWrites: async () => {} };
   if (id === '@/src/lib/supabase/server' || id === '@/src/lib/supabase/client') {
     return { createClient: () => database };
   }

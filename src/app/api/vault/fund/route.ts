@@ -1,10 +1,12 @@
 import { createClient } from '@/src/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { readJson, requestFailure } from '@/src/lib/requestSecurity';
+import { limitWrites } from '@/src/lib/rateLimit';
 
 const FundSchema = z.object({
   project_id: z.string().uuid(),
-  amount: z.number().positive().multipleOf(0.01),
+  amount: z.number().positive().multipleOf(0.01).max(9_999_999_999.99),
 });
 
 export async function POST(request: Request) {
@@ -16,8 +18,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await readJson(request);
     const parsedData = FundSchema.parse(body);
+    await limitWrites(user.id);
 
     const { data: project, error: projectError } = await supabase
       .from('exempt_projects')
@@ -30,6 +33,7 @@ export async function POST(request: Request) {
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
     const newSaved = (Math.round(Number(project.saved_amount) * 100) + Math.round(parsedData.amount * 100)) / 100;
+    if (newSaved > 9_999_999_999.99) return NextResponse.json({ error: 'Project total is too large.' }, { status: 400 });
     const { data: updatedProject, error: updateError } = await supabase
       .from('exempt_projects')
       .update({ saved_amount: newSaved })
@@ -45,6 +49,8 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ message: 'Project funds recorded successfully', project: updatedProject }, { status: 200 });
   } catch (error) {
+    const failure = requestFailure(error);
+    if (failure) return failure;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.issues.map(e => e.message).join(', ') }, { status: 400 });
     }

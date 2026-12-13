@@ -1,0 +1,31 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+  schedule:
+    - cron: '0 14 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://security-fixture.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: security-fixture-anon-key
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: security-fixture-site-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:security:browser
