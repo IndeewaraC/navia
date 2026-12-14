@@ -16,6 +16,8 @@ The Stability Vault: Shield funds for long-term goals or unexpected expenses (li
 
 Project contributions are manual tracking entries. **Add Funds** increases a project's saved amount without requiring a checking account, deducting an account balance, or creating a ledger transfer. Operational budgets and existing financial history are unaffected.
 
+Select a Stability Vault project's summary to expand or collapse its funding history. Each new addition shows its amount and the date and time it was saved, newest first, in Winnipeg time. Savings recorded before history tracking began appear as an **Earlier balance**, with **Dates not recorded**; individual older deposits cannot be reconstructed from a saved total.
+
 Receipt and ledger dates display the recorded calendar day consistently across browser time zones. Date-only values are not converted into the previous day's local time.
 
 Monthly Reset Dates: Choose the exact date for each month's next budget reset. Spending carries forward until midnight in Winnipeg on that date. Changing the next date preserves the current cycle start; transaction history remains available after a reset. After the chosen date, set your next reset in Settings. No extra 14-day or calendar-month resets are inferred.
