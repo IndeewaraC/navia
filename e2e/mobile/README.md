@@ -1,4 +1,4 @@
-Run `npm run test:mobile` from the project root (on PowerShell with restricted script execution, use `npm.cmd run test:mobile`).
+Use the Node version in `.nvmrc` and install the Playwright 1.66 browsers with `npx playwright install chromium webkit`. Run `npm run test:mobile` from the project root (on PowerShell with restricted script execution, use `npm.cmd run test:mobile`). Keep the default browser cache or choose a location that preserves precise file timestamps; timestamp rounding on some drives breaks Playwright's installation lock.
 
 The suite renders the production React components and Tailwind stylesheet in a local browser harness. Next's bundled webpack and the existing TypeScript/PostCSS dependencies build the harness; no extra packages or live accounts are required. Supabase, navigation, and API responses use local fixtures. These tests verify client layout, timers, draft persistence, and submitted payloads, without writing to the live database.
 

@@ -36,9 +36,13 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-Use the current Node.js 22 LTS release, matching `.nvmrc` and CI. Its bundled IANA timezone data must be 2026e or newer; check it with `node -p "process.versions.tz"`. Manitoba moved to year-round UTC−5 in November 2026, so older timezone data can reset budgets an hour late. See the [Manitoba time-change guidance](https://www.gov.mb.ca/timechange/).
+Use Node.js 22.24.0 or a newer Node 22 release. `.nvmrc` pins 22.24.0 for local development and CI; with a Node version manager, install and select that version before running `npm ci`. Its bundled IANA timezone data must be 2026e or newer; check it with `node -p "process.versions.tz"`. A higher Node major version can still bundle older timezone data. Manitoba moved to year-round UTC−5 in November 2026, so older timezone data can reset budgets an hour late. See the [Manitoba time-change guidance](https://www.gov.mb.ca/timechange/).
 
 See [security configuration](SECURITY.md) for the required database migration, CAPTCHA settings, and production secrets.
+
+Run `npm test` for the unit tests. Before running the Playwright 1.66 suites, install their matching browsers with `npx playwright install chromium webkit`. Then run `npm run test:mobile` and `npx playwright test --config e2e/analyze.config.ts`. The security browser suite requires `npm run build` before `npm run test:security:browser`.
+
+Use Playwright's default local browser cache. On Windows, a custom `PLAYWRIGHT_BROWSERS_PATH` must point to a drive that preserves precise file timestamps, such as NTFS. Drives that round timestamps can cause `Unable to update lock within the stale threshold` during installation; clear that override or choose an NTFS location and rerun the install command.
 
 First, run the development server:
 
