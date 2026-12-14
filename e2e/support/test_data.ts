@@ -1,7 +1,7 @@
 export const testData = {
   auth: {
-    validNewUserEmail: 'chandrabanugunathilaka@gmail.com',
-    existingUserEmail: 'indeewaragunathilaka@gmail.com',
+    validNewUserEmail: 'test@gmail.com',
+    existingUserEmail: 'test@gmail.com',
     validOtp: '123456',
     invalidOtp: '000000',
     invalidOtpErrorMessage: 'Invalid or expired OTP',
