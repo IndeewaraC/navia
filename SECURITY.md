@@ -13,6 +13,12 @@ The security changes must be deployed together with `supabase/migrations/2026121
 
 Enabling CAPTCHA before deploying the matching frontend can interrupt sign-in. Coordinate the changes during rollout. A production build without a site key rejects OTP dispatch; unavailable database counters return 503 instead of allowing unthrottled requests.
 
+## Project funding history migration
+
+Apply `supabase/migrations/20261214010000_project_funding_history.sql` after the existing security migration and before deploying the funding-history UI. Validate it with fixture users in staging first. It preserves existing savings as undated opening balances and records subsequent increases with a database timestamp. The migration locks project writes briefly while installing the history table and triggers, so the initial balance and later contributions cannot overlap or leave a gap.
+
+History reads require project ownership and row-level security. Authenticated clients can read their own entries but cannot insert, edit, or delete history directly. A private trigger saves each added amount in the same transaction as the project balance update; failure to save history rolls back the balance update. Project edits do not create funding entries. No account or ledger entries are changed.
+
 ## Limits
 
 | Operation | Shared limits |

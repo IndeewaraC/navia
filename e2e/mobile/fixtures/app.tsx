@@ -29,7 +29,10 @@ createRoot(document.getElementById('root')!).render(
         <VaultClient vaultAccount={{ current_statement_balance: 0 }} initialProjects={[{
           project_id: '00000000-0000-4000-8000-000000000002', name: 'ISTQB',
           target_amount: 250, saved_amount: savedProjectAmount, icon: '🎯',
-        }]} />
+        }, ...(window.location.search.includes('two-projects') ? [{
+          project_id: '00000000-0000-4000-8000-000000000005', name: 'Car repair',
+          target_amount: 500, saved_amount: 15, icon: '🚗',
+        }] : [])]} />
       ) : receipt ? (
         <div className="p-4">{savedReceipt?.deleted ? <p>No grocery trips logged yet.</p> : <PastReceiptCard trip={{
           trip_id: '00000000-0000-4000-8000-000000000004', store_name: 'costco-20/10', trip_date: '2026-10-20',

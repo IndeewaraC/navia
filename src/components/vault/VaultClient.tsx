@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ProjectModal from './ProjectModal';
 import FundProjectModal from './FundProjectModal';
+import ProjectFundingHistory from './ProjectFundingHistory';
 
 interface Project {
   project_id: string;
@@ -25,6 +26,7 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editProject, setEditProject] = useState<Project | null>(null);
   const [fundProject, setFundProject] = useState<Project | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
 
   const handleProjectSaved = () => {
     router.refresh();
@@ -73,24 +75,37 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
             ) : (
               projects.map((project) => {
                 const progressPercentage = Math.min((project.saved_amount / project.target_amount) * 100, 100);
+                const expanded = !!expandedProjects[project.project_id];
+                const historyId = `funding-history-${project.project_id}`;
                 
                 return (
                   <div key={project.project_id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-indigo-500/30 transition-colors group relative overflow-hidden">
-                    <div className="flex justify-between items-start mb-4 relative z-10">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-xl shadow-inner">
+                    <button
+                      type="button"
+                      aria-label={`${project.name} funding history`}
+                      aria-expanded={expanded}
+                      aria-controls={historyId}
+                      onClick={() => setExpandedProjects(previous => ({ ...previous, [project.project_id]: !previous[project.project_id] }))}
+                      className="flex w-full justify-between items-start gap-3 mb-4 relative z-10 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-xl shadow-inner">
                           {project.icon}
                         </div>
-                        <div>
-                          <h4 className="font-bold text-slate-200">{project.name}</h4>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-200 break-words">{project.name}</h4>
                           <p className="text-xs font-medium text-slate-500">{progressPercentage.toFixed(0)}% Funded</p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-indigo-400">
+                            {expanded ? 'Hide history' : 'View history'}
+                            <svg aria-hidden="true" className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="m4 6 4 4 4-4" /></svg>
+                          </span>
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="shrink-0 text-right tabular-nums">
                         <div className="font-bold text-indigo-400">${project.saved_amount.toFixed(2)}</div>
                         <div className="text-xs text-slate-500 font-medium">/ ${project.target_amount.toFixed(2)}</div>
                       </div>
-                    </div>
+                    </button>
                     
                     <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800/50 relative z-10 mb-4">
                       <div 
@@ -113,6 +128,9 @@ export default function VaultClient({ vaultAccount, initialProjects }: VaultClie
                         Edit
                       </button>
                     </div>
+                    <section id={historyId} aria-label={`${project.name} funding history`} hidden={!expanded}>
+                      {expanded && <ProjectFundingHistory projectId={project.project_id} />}
+                    </section>
                   </div>
                 );
               })

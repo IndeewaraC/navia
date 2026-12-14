@@ -276,13 +276,20 @@ test('recording project funds needs no checking account and refreshes project pr
     await page.evaluate(() => localStorage.setItem('navia-project-service-fixture', '40'));
     await route.fulfill({ status: 200, json: { message: 'Project funds recorded successfully', project: { saved_amount: 40 } } });
   });
+  await page.route('**/api/vault/projects/*/funding-history?*', route => route.fulfill({ json: {
+    entries: [{ id: 'new-contribution', amount: 40, entry_type: 'contribution', recorded_at: '2026-12-14T04:30:00Z', recorded_at_display: 'Dec 13, 2026, 11:30:00 p.m.' }], nextOffset: null,
+  } }));
   await dialog.getByRole('button', { name: 'Record Funds' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('$40.00', { exact: true })).toBeVisible();
   await expect(page.getByText('16% Funded', { exact: true })).toBeVisible();
   await expect(page.getByText('$0.00', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ISTQB funding history' }).click();
+  await expect(page.getByRole('region', { name: 'ISTQB funding history' })).toContainText('+$40.00');
   await page.reload();
   await expect(page.getByText('16% Funded', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ISTQB funding history' }).click();
+  await expect(page.getByRole('region', { name: 'ISTQB funding history' })).toContainText('+$40.00');
   await expectNoHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
@@ -299,6 +306,100 @@ test('failed project contribution shows an error without claiming the funds were
   await expect(page.getByText('0% Funded', { exact: true })).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Amount to Record ($)' })).toHaveValue('40');
   await expect(dialog.getByRole('button', { name: 'Record Funds' })).toBeEnabled();
+});
+
+test('each vault project opens its own history with Winnipeg dates and an honest earlier balance', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 568 }, timezoneId: 'Pacific/Honolulu' });
+  await context.addInitScript(() => localStorage.setItem('navia-project-service-fixture', '130'));
+  const page = await context.newPage();
+  const requested: string[] = [];
+  const projectId = '00000000-0000-4000-8000-000000000002';
+  try {
+    await page.route('**/api/vault/projects/*/funding-history?*', route => {
+      const id = new URL(route.request().url()).pathname.split('/')[4];
+      requested.push(id);
+      return route.fulfill({ json: { entries: id === projectId ? [
+        { id: 'recent', amount: 40, entry_type: 'contribution', recorded_at: '2026-12-14T04:30:00Z', recorded_at_display: 'Dec 13, 2026, 11:30:00 p.m.' },
+        { id: 'earlier', amount: 90, entry_type: 'opening_balance', recorded_at: null, recorded_at_display: null },
+      ] : [{ id: 'car', amount: 15, entry_type: 'contribution', recorded_at: '2026-12-13T18:00:00Z', recorded_at_display: 'Dec 13, 2026, 1:00:00 p.m.' }], nextOffset: null } });
+    });
+    await page.goto(`${baseURL}/vault?two-projects`);
+    const toggle = page.getByRole('button', { name: 'ISTQB funding history' });
+    const history = page.getByRole('region', { name: 'ISTQB funding history' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(history).toBeHidden();
+    expect(requested).toEqual([]);
+    await toggle.focus();
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(history.getByRole('listitem')).toHaveCount(2);
+    await expect(history).toContainText('Winnipeg time');
+    await expect(history.getByRole('listitem').first()).toContainText('+$40.00');
+    await expect(history.locator('time')).toHaveAttribute('datetime', '2026-12-14T04:30:00Z');
+    await expect(history.locator('time')).toContainText('Dec 13, 2026');
+    await expect(history.locator('time')).toContainText('11:30:00');
+    await expect(history).toContainText('Earlier balance');
+    await expect(history).toContainText('Dates not recorded');
+    expect(requested).toEqual([projectId]);
+    await page.getByRole('button', { name: 'Car repair funding history' }).click();
+    const carHistory = page.getByRole('region', { name: 'Car repair funding history' });
+    await expect(carHistory).toContainText('+$15.00');
+    await expect(carHistory).not.toContainText('+$40.00');
+    await expect(history).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.setViewportSize({ width: 320, height: 1000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await history.locator('..').screenshot({ path: `.next/mobile-layout-harness/vault-history-${test.info().project.name}-320.png` });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectNoHorizontalOverflow(page);
+    await history.locator('..').screenshot({ path: `.next/mobile-layout-harness/vault-history-${test.info().project.name}-desktop.png` });
+    await toggle.click();
+    await expect(history).toBeHidden();
+    await expect(carHistory).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test('vault history reports loading failures and can retry an empty history', async ({ page }) => {
+  let fail = true;
+  await page.route('**/api/vault/projects/*/funding-history?*', route => {
+    if (fail) return route.fulfill({ status: 500, json: { error: 'Fixture failure' } });
+    return route.fulfill({ json: { entries: [], nextOffset: null } });
+  });
+  await page.goto(`${baseURL}/vault`);
+  await page.getByRole('button', { name: 'ISTQB funding history' }).click();
+  const history = page.getByRole('region', { name: 'ISTQB funding history' });
+  await expect(history.getByRole('alert')).toContainText('Unable to load funding history');
+  await expect(history).not.toContainText('No funds added yet.');
+  fail = false;
+  await history.getByRole('button', { name: 'Try again' }).click();
+  await expect(history).toContainText('No funds added yet.');
+  await expect(history.getByRole('alert')).toBeHidden();
+});
+
+test('older funding entries can be loaded and retried without losing the visible history', async ({ page }) => {
+  const entries = Array.from({ length: 21 }, (_, i) => ({
+    id: `entry-${i}`, amount: i + 1, entry_type: 'contribution', recorded_at: new Date(Date.parse('2026-12-14T04:30:00Z') - i * 1000).toISOString(), recorded_at_display: 'Dec 13, 2026, 11:30 p.m.',
+  }));
+  let failOlder = true;
+  await page.route('**/api/vault/projects/*/funding-history?*', route => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
+    if (offset === 20 && failOlder) return route.fulfill({ status: 500, json: { error: 'Fixture failure' } });
+    return route.fulfill({ json: { entries: entries.slice(offset, offset + 20), nextOffset: offset === 0 ? 20 : null } });
+  });
+  await page.goto(`${baseURL}/vault`);
+  await page.getByRole('button', { name: 'ISTQB funding history' }).click();
+  const history = page.getByRole('region', { name: 'ISTQB funding history' });
+  await expect(history.getByRole('listitem')).toHaveCount(20);
+  await history.getByRole('button', { name: 'Show older additions' }).click();
+  await expect(history.getByRole('alert')).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(20);
+  failOlder = false;
+  await history.getByRole('button', { name: 'Try again' }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(21);
+  await expect(history.getByRole('listitem').last()).toContainText('+$21.00');
+  await expect(history.getByRole('button', { name: 'Show older additions' })).toBeHidden();
+  await expect(history.getByRole('alert')).toBeHidden();
 });
 
 async function expectPriceAccessible(input: Locator, viewportWidth: number) {
